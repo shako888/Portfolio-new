@@ -6,8 +6,8 @@ import { FILM_DURATION } from './shots.js'
    FILM — real drone footage behind the page, scrubbed by scroll.
 
    Scrolling down plays the film forward, scrolling up plays it back, and it holds still
-   when you stop. The whole file is fetched into memory first so every seek is instant
-   (no waiting on the network mid-scroll); until then the poster frame shows.
+   when you stop. A light 540p film streams first so the scenes move within a second or two;
+   on desktop the sharp 1080p film loads in the background and takes over at the same frame.
    Files live in public/film/ and are encoded with a keyframe every few frames, which is
    what makes seeking smooth in both directions.
 */
@@ -76,39 +76,58 @@ export function initFilm(video) {
 
   const tick = (time, deltaMs) => { if (!document.hidden) apply(deltaMs / 1000) }
 
-  async function load() {
-    const src = small ? SOURCES.sd : SOURCES.hd
-    try {
-      // Whole file into memory → instant seeks in both directions
-      const res = await fetch(src)
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const blob = await res.blob()
-      video.src = URL.createObjectURL(blob)
-    } catch (err) {
-      console.warn('Film streaming instead of preloading:', err)
-      video.src = src
-    }
-    video.muted = true
-    video.preload = 'auto'
-    video.load()
+  // Point a <video> at a source and wait until it can show a frame
+  async function attach(el, src) {
+    el.muted = true
+    el.preload = 'auto'
+    el.src = src
+    el.load()
     await new Promise((resolve, reject) => {
-      if (video.readyState >= 2) return resolve()
-      const timer = setTimeout(() => reject(new Error('timed out loading the film')), 20000)
-      video.addEventListener('loadeddata', () => { clearTimeout(timer); resolve() }, { once: true })
-      video.addEventListener('error', () => { clearTimeout(timer); reject(video.error) }, { once: true })
+      if (el.readyState >= 2) return resolve()
+      const timer = setTimeout(() => reject(new Error('timed out loading the film')), 25000)
+      el.addEventListener('loadeddata', () => { clearTimeout(timer); resolve() }, { once: true })
+      el.addEventListener('error', () => { clearTimeout(timer); reject(el.error) }, { once: true })
     })
     // iOS only paints seeked frames after the video has played once. Muted autoplay is normally
     // allowed; if it's blocked (e.g. Low Power Mode) the poster stays and we retry on the first touch.
-    const prime = () => video.play().then(() => video.pause())
+    const prime = () => el.play().then(() => el.pause())
     try {
       await prime()
     } catch {
       window.addEventListener('pointerdown', () => prime().catch(() => {}), { once: true, passive: true })
     }
+  }
+
+  async function load() {
+    // 1) Start moving at once: stream the light 540p film (4.9 MB). It begins playing from the
+    //    first few hundred KB and buffers the rest while the visitor reads the hero.
+    await attach(video, SOURCES.sd)
     ready = true
     lastSeek = -1
     apply(1)
     video.classList.add('is-live')
+
+    // 2) Desktop on a decent connection: fetch the sharp 1080p film in the background, then swap
+    //    it in at exactly the same frame. Held fully in memory so every seek is instant.
+    const downlink = navigator.connection?.downlink ?? 10
+    const forceHd = import.meta.env.DEV && location.search.includes('forcehd') // dev testing only
+    if (!forceHd && (small || downlink < 3)) return
+    const res = await fetch(SOURCES.hd)
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const url = URL.createObjectURL(await res.blob())
+    const next = video.cloneNode(false)
+    next.removeAttribute('src')
+    await attach(next, url)
+    next.currentTime = video.currentTime
+    await new Promise(resolve => next.addEventListener('seeked', resolve, { once: true }))
+    next.style.transform = video.style.transform
+    next.classList.add('is-live')
+    const old = video
+    video.replaceWith(next)
+    video = next
+    lastSeek = -1
+    old.removeAttribute('src')
+    old.load() // release the 540p stream
   }
 
   window.addEventListener('pagehide', e => {
@@ -126,8 +145,8 @@ export function initFilm(video) {
 
   gsap.ticker.add(tick)
   load().catch(err => {
-    console.warn('Background film unavailable, keeping the poster frame.', err)
-    video.classList.add('is-live', 'is-still')
+    // If the 1080p upgrade fails the 540p film simply keeps playing; if nothing loaded, the poster stays
+    console.warn('Background film:', err)
   })
 
   if (import.meta.env.DEV) window.__film = { video, director }
