@@ -409,7 +409,9 @@ const FALLBACK_LINES = {
 // and tucks itself away again a few seconds after it finishes talking.
 const compactMascot = window.matchMedia('(max-width: 640px)')
 let bubbleHideTimer = null
+let bubbleDismissed = false // the visitor closed the bubble: stop reopening it on scroll
 function showBubble() {
+  bubbleDismissed = false
   clearTimeout(bubbleHideTimer)
   mascotBubble.classList.add('visible')
 }
@@ -432,9 +434,8 @@ function typeText(text) {
       clearInterval(typingTimer)
       typingTimer = null
       bubbleText.classList.remove('typing')
-      if (compactMascot.matches) {
-        bubbleHideTimer = setTimeout(() => mascotBubble.classList.remove('visible'), 6000)
-      }
+      // Tuck the bubble away once it has been read, so it doesn't sit on top of the content
+      bubbleHideTimer = setTimeout(() => mascotBubble.classList.remove('visible'), compactMascot.matches ? 6000 : 8000)
     }
   }, 38)
 }
@@ -449,8 +450,12 @@ async function switchSection(section) {
   activeSection = section
   lastSectionSwap = now
 
-  // Nothing to narrate into while the bubble is closed (phones, or dismissed)
-  if (!mascotBubble.classList.contains('visible')) return
+  // Desktop: reopen the bubble for each new section (unless the visitor closed it).
+  // Phones: stay quiet until the mascot is tapped.
+  if (!mascotBubble.classList.contains('visible')) {
+    if (compactMascot.matches || bubbleDismissed) return
+    showBubble()
+  }
 
   typeText('…')
 
@@ -529,6 +534,7 @@ mascotChar.addEventListener('click', async () => {
 
 
 bubbleClose.addEventListener('click', () => {
+  bubbleDismissed = true
   mascotBubble.classList.remove('visible')
   clearInterval(typingTimer)
 })
@@ -539,7 +545,7 @@ mascotChar.addEventListener('dblclick', () => {
     mascotBubble.classList.remove('visible')
     clearInterval(typingTimer)
   } else {
-    mascotBubble.classList.add('visible')
+    showBubble()
     lastSectionSwap = 0
     switchSection(activeSection || 'hero')
   }
@@ -782,7 +788,7 @@ function startTerminalAnimation() {
     { text: "cat experience.timeline", type: "cmd", delay: 2800 },
     { text: "[2023] High School - Ideation", type: "out", delay: 3600 },
     { text: "[2024 - 2025] Testing projects and building", type: "out", delay: 4000 },
-    { text: "[2026] Ibm certifications and learning cybersecurity", type: "out", delay: 4400 },
+    { text: "[2026] IBM SkillsBuild badges, leading Quillwave", type: "out", delay: 4400 },
     { text: "Status: Ready for new challenges and projects.", type: "out", delay: 4800 }
   ];
 
@@ -1051,19 +1057,16 @@ function setupInteractiveTerminal(termBody, cursor) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   CINEMATIC 3D STAGE — scroll-bound Three.js film (scene/)
-   Loaded after first paint so the hero intro isn't blocked by three.js.
+   BACKGROUND FILM — real drone footage scrubbed by scroll (scene/film.js)
+   Started after first paint so the hero intro isn't held up by the download.
 ═══════════════════════════════════════════════════════════════ */
-const stageCanvas = document.getElementById('stage')
-if (stageCanvas) {
-  const bootStage = () => import('./scene/stage.js')
-    .then(({ initStage }) => initStage(stageCanvas))
-    .catch(err => {
-      console.error('Stage failed to load:', err)
-      document.documentElement.classList.add('no-webgl')
-    })
-  if ('requestIdleCallback' in window) requestIdleCallback(bootStage, { timeout: 1200 })
-  else setTimeout(bootStage, 300)
+const filmEl = document.getElementById('film')
+if (filmEl) {
+  const bootFilm = () => import('./scene/film.js')
+    .then(({ initFilm }) => initFilm(filmEl))
+    .catch(err => console.error('Background film failed to load:', err))
+  if ('requestIdleCallback' in window) requestIdleCallback(bootFilm, { timeout: 1200 })
+  else setTimeout(bootFilm, 300)
 }
 
 /* ═══════════════════════════════════════════════════════════════

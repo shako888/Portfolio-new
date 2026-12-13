@@ -30,7 +30,7 @@ CREDENTIALS (exact names; these are introductory "Fundamentals" badges, not prof
 - IBM SkillsBuild: Cybersecurity Fundamentals — issued 11 March 2026 (verifiable on Credly)
 
 THIS WEBSITE
-- Built with Vite, GSAP and Lenis, with a scroll-driven Three.js 3D scene, an animated mascot (that's you), a live projects gallery, a Ctrl+K command menu and a playful fake terminal.
+- Built with Vite, GSAP and Lenis, with a background film of real drone footage (misty dawn to northern lights) that plays as you scroll, an animated mascot (that's you), a live projects gallery, a Ctrl+K command menu and a playful fake terminal.
 - Sections: Hero, About, Certs, Selected Builds, All Projects, Experience (fake terminal — try: help, ls, cat about.txt, whoami, matrix), Contact.
 `.trim()
 

@@ -21,8 +21,10 @@
 </head>
 
 <body>
-  <!-- ─── Cinematic 3D stage (scene/stage.js) ─── -->
-  <canvas id="stage" aria-hidden="true"></canvas>
+  <!-- ─── Background film: real drone footage scrubbed by scroll (scene/film.js) ─── -->
+  <video id="film" class="film" muted playsinline preload="none" disablepictureinpicture
+    poster="/film/poster.jpg" aria-hidden="true" tabindex="-1"></video>
+  <div class="film-grade" aria-hidden="true"></div>
   <div class="stage-scrim" aria-hidden="true"></div>
   <div class="letterbox letterbox-top" aria-hidden="true"></div>
   <div class="letterbox letterbox-bottom" aria-hidden="true"></div>
@@ -85,10 +87,7 @@
 
     <!-- ─── Hero ────────────────────────────── -->
     <section class="hero" id="hero">
-      <div class="hero-badge">
-        <span class="badge-dot"></span>
-        <span>Singapore · Open to collaborations</span>
-      </div>
+      <p class="hero-badge">Based in Singapore</p>
       <h1 class="hero-title">
         <span class="line-wrap"><em class="line">Hi, I'm Junyu —</em></span>
         <span class="line-wrap"><span class="line">High Schooler</span></span>
@@ -500,7 +499,7 @@
       <div class="footer-left">
         <span class="footer-logo">JY</span>
         <p class="footer-copy">© <span id="footer-year">2026</span> Junyu. Built with Vite, GSAP and Three.js.</p>
-        <p class="footer-time">Singapore <span id="local-time">--:--</span> SGT</p>
+        <p class="footer-time">Singapore <span id="local-time">--:--</span> SGT · Footage via <a href="https://www.pexels.com/" target="_blank" rel="noopener">Pexels</a></p>
       </div>
       <div class="footer-links">
         <a href="https://github.com/jjtjtyt6644" target="_blank" class="footer-link">GitHub</a>
